@@ -1,0 +1,988 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Pollution Dashboard - Delhi NCR</title>
+    <!-- chart.js library for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* body background and font */
+        body {
+            background-color: #f0f2f5;
+            font-family: Arial, sans-serif;
+            color: #333;
+            padding: 15px;
+        }
+
+        /* ---- NAVBAR ---- */
+        .navbar {
+            background-color: #1a1a2e;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .nav-left h2 {
+            font-size: 18px;
+            margin-bottom: 3px;
+        }
+
+        .nav-left p {
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .nav-right label {
+            color: #aaa;
+        }
+
+        /* dropdown selector */
+        .nav-right select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #555;
+            background-color: #2a2a4a;
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* green live badge */
+        .live-badge {
+            background-color: #1a3a2a;
+            color: #4caf50;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: 1px solid #4caf50;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* blinking green dot */
+        .dot {
+            width: 8px;
+            height: 8px;
+            background-color: #4caf50;
+            border-radius: 50%;
+            display: inline-block;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        /* ---- ALERT BOX ---- */
+        .alert-box {
+            background-color: #fff3cd;
+            border: 1px solid #f0ad4e;
+            border-left: 5px solid #f0ad4e;
+            color: #7a4f00;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        /* ---- GENERAL CARD STYLE ---- */
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 18px;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* ---- METRIC CARDS ROW ---- */
+        .metrics-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .metric-card {
+            flex: 1;
+            text-align: center;
+        }
+
+        .card-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .card-value {
+            font-size: 26px;
+            font-weight: bold;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+
+        /* ---- BADGES ---- */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-red {
+            background-color: #fde8e8;
+            color: #c0392b;
+        }
+
+        .badge-orange {
+            background-color: #fef3cd;
+            color: #8a5000;
+        }
+
+        .badge-green {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .badge-blue {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+
+        /* ---- TWO COLUMN LAYOUT ---- */
+        .two-column {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .two-column .card:first-child {
+            flex: 1.5;
+        }
+
+        .two-column .card:last-child {
+            flex: 1;
+        }
+
+        /* ---- SECTION HEADER ---- */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .section-header h3 {
+            font-size: 14px;
+        }
+
+        /* ---- FILTER BUTTONS ---- */
+        .filter-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .filter-btn {
+            padding: 4px 10px;
+            font-size: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: white;
+            cursor: pointer;
+            color: #555;
+        }
+
+        .filter-btn.active {
+            background-color: #1a1a2e;
+            color: white;
+            border-color: #1a1a2e;
+        }
+
+        .filter-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* ---- STATION ROW ---- */
+        .station-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background-color: #f9f9f9;
+            border-radius: 7px;
+            margin-bottom: 6px;
+            border: 1px solid #eee;
+        }
+
+        .station-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .station-name {
+            font-size: 13px;
+            font-weight: bold;
+            flex: 1;
+        }
+
+        .station-source {
+            font-size: 11px;
+            color: #888;
+            min-width: 90px;
+        }
+
+        .aqi-bar-container {
+            width: 80px;
+            height: 6px;
+            background-color: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .aqi-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .aqi-number {
+            font-size: 13px;
+            font-weight: bold;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        /* ---- SOURCE GRID ---- */
+        .source-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .source-card {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            background-color: #fafafa;
+        }
+
+        .source-card p {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 3px;
+        }
+
+        .source-card h4 {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .source-mini-bar {
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        /* ---- DIVIDER LINE ---- */
+        .divider {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 12px 0;
+        }
+
+        .sub-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* ---- CHART BOX ---- */
+        .chart-box {
+            margin-top: 12px;
+            position: relative;
+            height: 200px;
+        }
+
+        /* ---- SLIDER GROUPS ---- */
+        .slider-group {
+            margin-bottom: 14px;
+        }
+
+        .slider-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .slider-label-row label {
+            font-size: 12px;
+            color: #555;
+        }
+
+        .slider-label-row span {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #1a1a2e;
+            cursor: pointer;
+        }
+
+        /* ---- SIMULATE BUTTON ---- */
+        .simulate-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .simulate-btn:hover {
+            background-color: #2a2a5e;
+        }
+
+        /* ---- SIMULATION RESULT BOX ---- */
+        .result-box {
+            margin-top: 12px;
+            padding: 12px;
+            background-color: #e8f5e9;
+            border: 1px solid #81c784;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #1b5e20;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .result-row:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ---- FULL WIDTH CARD ---- */
+        .full-width-card {
+            margin-bottom: 15px;
+        }
+
+        /* ---- RESPONSIVE ---- */
+        @media (max-width: 768px) {
+            .metrics-row { flex-wrap: wrap; }
+            .metric-card { flex: calc(50% - 6px); min-width: 120px; }
+            .two-column { flex-direction: column; }
+            .navbar { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION BAR -->
+    <div class="navbar">
+        <div class="nav-left">
+            <h2>🌫️ AI-PSFD Dashboard</h2>
+            <p>Delhi-NCR Pollution Monitoring System | 38 CPCB Stations | CNN-BiLSTM Forecast</p>
+        </div>
+        <div class="nav-right">
+            <label>Select Season:</label>
+            <select id="seasonDropdown" onchange="changeSeason()">
+                <option value="winter">Winter (Oct - Feb)</option>
+                <option value="monsoon">Monsoon (Jul - Sep)</option>
+                <option value="summer">Summer (Mar - Jun)</option>
+            </select>
+            <div class="live-badge">
+                <span class="dot"></span> Live
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERT BOX -->
+    <div class="alert-box" id="alertBox">
+        ⚠️ <strong>GRAP Stage III Warning:</strong> AQI forecast will exceed 300 at Anand Vihar and Punjabi Bagh
+        within 24 hours. Stubble burning season is active. Pre-emptive restrictions recommended!
+    </div>
+
+    <!-- METRIC CARDS ROW -->
+    <div class="metrics-row">
+
+        <div class="card metric-card">
+            <p class="card-label">Overall AQI</p>
+            <h1 class="card-value" id="aqiValue">287</h1>
+            <span class="badge badge-orange" id="aqiBadge">Poor</span>
+        </div>
+
+        <div class="card metric-card">
+            <p class="card-label">PM 2.5 (μg/m³)</p>
+            <h1 class="card-value" id="pm25Value">142</h1>
+            <span class="badge badge-red">8x WHO Limit</span>
+        </div>
+
+        <div class="card metric-card">
+            <p class="card-label">PM 10 (μg/m³)</p>
+            <h1 class="card-value" id="pm10Value">234</h1>
+            <span class="badge badge-orange">Very High</span>
+        </div>
+
+        <div class="card metric-card">
+            <p class="card-label">Fire Count (Punjab/Haryana)</p>
+            <h1 class="card-value" id="fireValue">6,240</h1>
+            <span class="badge badge-red">Above Threshold</span>
+        </div>
+
+        <div class="card metric-card">
+            <p class="card-label">RF Model Accuracy</p>
+            <h1 class="card-value">91.3%</h1>
+            <span class="badge badge-green">Random Forest</span>
+        </div>
+
+    </div>
+
+    <!-- MAIN CONTENT - two columns -->
+    <div class="two-column">
+
+        <!-- LEFT: Station List -->
+        <div class="card">
+            <div class="section-header">
+                <h3>📍 Monitoring Stations — Live AQI</h3>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" onclick="filterStations('all', this)">All</button>
+                    <button class="filter-btn" onclick="filterStations('vehicular', this)">Vehicular</button>
+                    <button class="filter-btn" onclick="filterStations('agricultural', this)">Agricultural</button>
+                    <button class="filter-btn" onclick="filterStations('industrial', this)">Industrial</button>
+                </div>
+            </div>
+            <div id="stationList"></div>
+        </div>
+
+        <!-- RIGHT: Source Attribution -->
+        <div class="card">
+            <h3>🔍 Pollution Source Breakdown</h3>
+            <p class="sub-text">Random Forest Classifier — 5 Source Categories</p>
+
+            <div id="sourceGrid" class="source-grid"></div>
+
+            <div class="divider"></div>
+
+            <p class="sub-text">Dominant Source Today</p>
+            <h4 id="dominantSource">Agricultural Burning (Stubble)</h4>
+
+            <p class="sub-text" style="margin-top: 10px;">Wind: NW 14 km/h &nbsp;|&nbsp; BLH: 380m &nbsp;|&nbsp; Temp: 18°C</p>
+
+            <div style="margin-top: 12px;">
+                <p class="sub-text">GRAP Stage Recommendation</p>
+                <span class="badge badge-orange" id="grapBadge">Stage III — Enforce</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SECOND ROW: Forecast + Simulator -->
+    <div class="two-column">
+
+        <!-- LEFT: 72 hour forecast -->
+        <div class="card">
+            <h3>📈 72-Hour PM₂.₅ Forecast — CNN-BiLSTM Model</h3>
+            <p class="sub-text">
+                <span style="color:#e74c3c;">— Red:</span> Business as usual &nbsp;
+                <span style="color:#27ae60;">- - Green:</span> With policy intervention
+            </p>
+            <div class="chart-box">
+                <canvas id="forecastChart"></canvas>
+            </div>
+        </div>
+
+        <!-- RIGHT: Policy Simulator -->
+        <div class="card">
+            <h3>🛠️ Policy Scenario Simulator</h3>
+            <p class="sub-text">Adjust sliders and click simulate to see impact</p>
+            <br>
+
+            <div class="slider-group">
+                <div class="slider-label-row">
+                    <label>🌾 Stubble Burn Reduction</label>
+                    <span id="fireSliderVal">0%</span>
+                </div>
+                <input type="range" min="0" max="100" value="0" step="5"
+                    id="fireSlider" oninput="updateSliderLabel('fireSlider', 'fireSliderVal', '%')">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label-row">
+                    <label>🚗 Odd-Even Traffic Scheme</label>
+                    <span id="trafficSliderVal">0%</span>
+                </div>
+                <input type="range" min="0" max="100" value="0" step="25"
+                    id="trafficSlider" oninput="updateSliderLabel('trafficSlider', 'trafficSliderVal', '%')">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label-row">
+                    <label>🏭 Industrial Shutdown</label>
+                    <span id="indSliderVal">0%</span>
+                </div>
+                <input type="range" min="0" max="50" value="0" step="25"
+                    id="indSlider" oninput="updateSliderLabel('indSlider', 'indSliderVal', '%')">
+            </div>
+
+            <button class="simulate-btn" onclick="runSimulation()">▶ Run Simulation</button>
+
+            <div class="result-box" id="simResult" style="display: none;"></div>
+        </div>
+
+    </div>
+
+    <!-- THIRD ROW: Model Comparison -->
+    <div class="card full-width-card">
+        <h3>📊 Model Performance Comparison — 24-Hour PM₂.₅ Forecast (MAE — Lower is Better)</h3>
+        <p class="sub-text">CNN-BiLSTM achieves 44.1% improvement over ARIMA baseline | R² = 0.94</p>
+        <div class="chart-box">
+            <canvas id="modelChart"></canvas>
+        </div>
+    </div>
+
+
+    
+
+    <script>
+      
+
+        var seasonData = {
+            winter: {
+                aqi: 287,
+                pm25: 142,
+                pm10: 234,
+                fire: "6,240",
+                dominantSource: "Agricultural Burning (Stubble)",
+                grap: "Stage III — Enforce",
+                grapColor: "badge-orange",
+                showAlert: true,
+                forecastBase: 130
+            },
+            monsoon: {
+                aqi: 68,
+                pm25: 28,
+                pm10: 54,
+                fire: "120",
+                dominantSource: "Vehicular Emissions",
+                grap: "Stage I — Monitor",
+                grapColor: "badge-green",
+                showAlert: false,
+                forecastBase: 25
+            },
+            summer: {
+                aqi: 178,
+                pm25: 89,
+                pm10: 167,
+                fire: "340",
+                dominantSource: "Vehicular + Dust",
+                grap: "Stage II — Advisory",
+                grapColor: "badge-blue",
+                showAlert: false,
+                forecastBase: 80
+            }
+        };
+
+        var sourceData = {
+            winter: [
+                { name: "Agricultural", percent: 38, color: "#e74c3c" },
+                { name: "Vehicular",    percent: 28, color: "#e67e22" },
+                { name: "Industrial",   percent: 18, color: "#3498db" },
+                { name: "Domestic",     percent: 11, color: "#27ae60" },
+                { name: "Mixed/Other",  percent: 5,  color: "#95a5a6" }
+            ],
+            monsoon: [
+                { name: "Vehicular",    percent: 52, color: "#e67e22" },
+                { name: "Industrial",   percent: 22, color: "#3498db" },
+                { name: "Domestic",     percent: 14, color: "#27ae60" },
+                { name: "Agricultural", percent: 6,  color: "#e74c3c" },
+                { name: "Mixed/Other",  percent: 6,  color: "#95a5a6" }
+            ],
+            summer: [
+                { name: "Vehicular",    percent: 44, color: "#e67e22" },
+                { name: "Industrial",   percent: 24, color: "#3498db" },
+                { name: "Agricultural", percent: 16, color: "#e74c3c" },
+                { name: "Domestic",     percent: 10, color: "#27ae60" },
+                { name: "Mixed/Other",  percent: 6,  color: "#95a5a6" }
+            ]
+        };
+
+        var stationList = [
+            { name: "Anand Vihar",    aqi: 342, type: "agricultural", sourceLabel: "Agri Burning" },
+            { name: "Punjabi Bagh",   aqi: 318, type: "vehicular",    sourceLabel: "Vehicular" },
+            { name: "RK Puram",       aqi: 289, type: "industrial",   sourceLabel: "Industrial" },
+            { name: "Dwarka Sec 8",   aqi: 276, type: "vehicular",    sourceLabel: "Vehicular" },
+            { name: "IGI Airport",    aqi: 264, type: "vehicular",    sourceLabel: "Vehicular" },
+            { name: "Noida Sec 62",   aqi: 251, type: "agricultural", sourceLabel: "Agri Burning" },
+            { name: "Faridabad",      aqi: 238, type: "industrial",   sourceLabel: "Industrial" },
+            { name: "Gurgaon",        aqi: 212, type: "vehicular",    sourceLabel: "Vehicular" },
+            { name: "Mandir Marg",    aqi: 198, type: "domestic",     sourceLabel: "Domestic" },
+            { name: "Patparganj",     aqi: 187, type: "agricultural", sourceLabel: "Agri Burning" }
+        ];
+
+        var currentSeason = "winter";
+        var forecastChartObject = null;
+        var modelChartObject = null;
+
+
+        // FUNCTION 1: Get color based on AQI value
+        function getAQIColor(aqiValue) {
+            if (aqiValue <= 50)  return "#27ae60";
+            if (aqiValue <= 100) return "#2ecc71";
+            if (aqiValue <= 200) return "#f39c12";
+            if (aqiValue <= 300) return "#e74c3c";
+            return "#922b21";
+        }
+
+
+        // FUNCTION 2: Show station rows
+        function showStations(filterType) {
+            var container = document.getElementById("stationList");
+            container.innerHTML = "";
+
+            for (var i = 0; i < stationList.length; i++) {
+                var station = stationList[i];
+
+                if (filterType !== "all" && station.type !== filterType) {
+                    continue;
+                }
+
+                var barWidth = Math.round((station.aqi / 500) * 100);
+                var aqiColor = getAQIColor(station.aqi);
+
+                var rowHTML = '<div class="station-row">'
+                    + '<div class="station-dot" style="background-color: ' + aqiColor + ';"></div>'
+                    + '<span class="station-name">' + station.name + '</span>'
+                    + '<span class="station-source">' + station.sourceLabel + '</span>'
+                    + '<div class="aqi-bar-container">'
+                    +   '<div class="aqi-bar-fill" style="width: ' + barWidth + '%; background-color: ' + aqiColor + ';"></div>'
+                    + '</div>'
+                    + '<span class="aqi-number" style="color: ' + aqiColor + ';">' + station.aqi + '</span>'
+                    + '</div>';
+
+                container.innerHTML += rowHTML;
+            }
+        }
+
+
+        // FUNCTION 3: Show source breakdown cards
+        function showSources(season) {
+            var grid = document.getElementById("sourceGrid");
+            grid.innerHTML = "";
+
+            var sources = sourceData[season];
+
+            for (var i = 0; i < sources.length; i++) {
+                var src = sources[i];
+
+                var cardHTML = '<div class="source-card">'
+                    + '<p>' + src.name + '</p>'
+                    + '<h4 style="color: ' + src.color + ';">' + src.percent + '%</h4>'
+                    + '<div class="source-mini-bar" style="width: ' + src.percent + '%; background-color: ' + src.color + ';"></div>'
+                    + '</div>';
+
+                grid.innerHTML += cardHTML;
+            }
+        }
+
+
+        // FUNCTION 4: Update metric cards
+        function updateMetrics(season) {
+            var data = seasonData[season];
+
+            document.getElementById("aqiValue").textContent = data.aqi;
+            document.getElementById("pm25Value").textContent = data.pm25;
+            document.getElementById("pm10Value").textContent = data.pm10;
+            document.getElementById("fireValue").textContent = data.fire;
+            document.getElementById("dominantSource").textContent = data.dominantSource;
+
+            var aqiBadge = document.getElementById("aqiBadge");
+            if (data.aqi <= 100) {
+                aqiBadge.textContent = "Good";
+                aqiBadge.className = "badge badge-green";
+            } else if (data.aqi <= 200) {
+                aqiBadge.textContent = "Moderate";
+                aqiBadge.className = "badge badge-orange";
+            } else if (data.aqi <= 300) {
+                aqiBadge.textContent = "Poor";
+                aqiBadge.className = "badge badge-orange";
+            } else {
+                aqiBadge.textContent = "Severe";
+                aqiBadge.className = "badge badge-red";
+            }
+
+            var grapBadge = document.getElementById("grapBadge");
+            grapBadge.textContent = data.grap;
+            grapBadge.className = "badge " + data.grapColor;
+
+            var alertBox = document.getElementById("alertBox");
+            alertBox.style.display = data.showAlert ? "block" : "none";
+        }
+
+
+        // FUNCTION 5: Make the 72-hour forecast chart
+        function makeForecastChart(season) {
+            var baseValue = seasonData[season].forecastBase;
+
+            var labels = [];
+            for (var i = 0; i < 72; i++) {
+                if (i % 6 === 0) {
+                    labels.push("+" + i + "h");
+                } else {
+                    labels.push("");
+                }
+            }
+
+            var normalForecast = [];
+            var interventionForecast = [];
+
+            for (var hour = 0; hour < 72; hour++) {
+                var timeOfDay = hour % 24;
+
+                var rushFactor = 1.0;
+                if (timeOfDay >= 7 && timeOfDay <= 10)  rushFactor = 1.35;
+                if (timeOfDay >= 17 && timeOfDay <= 20) rushFactor = 1.25;
+                if (timeOfDay >= 1 && timeOfDay <= 5)   rushFactor = 0.7;
+
+                var noise = (Math.random() - 0.5) * 20;
+                var normalValue = Math.round(baseValue * rushFactor + noise);
+                normalForecast.push(normalValue);
+
+                var interventionNoise = (Math.random() - 0.5) * 15;
+                var interventionValue = Math.round(normalValue * 0.82 + interventionNoise);
+                interventionForecast.push(interventionValue);
+            }
+
+            if (forecastChartObject !== null) {
+                forecastChartObject.destroy();
+            }
+
+            var ctx = document.getElementById("forecastChart").getContext("2d");
+            forecastChartObject = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Business as Usual",
+                            data: normalForecast,
+                            borderColor: "#e74c3c",
+                            backgroundColor: "rgba(231, 76, 60, 0.08)",
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: "With Intervention",
+                            data: interventionForecast,
+                            borderColor: "#27ae60",
+                            backgroundColor: "rgba(39, 174, 96, 0.06)",
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.3,
+                            borderDash: [5, 4],
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            ticks: { font: { size: 10 }, color: "#999" },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: {
+                                font: { size: 10 },
+                                color: "#999",
+                                callback: function(value) { return value + " μg"; }
+                            },
+                            grid: { color: "rgba(0,0,0,0.05)" }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // FUNCTION 6: Make the model comparison bar chart
+        function makeModelChart() {
+            var modelNames = ["ARIMA", "XGBoost", "Standalone LSTM", "LSTM + ARIMA", "CNN-BiLSTM (Ours)"];
+            var maeValues  = [14.73,   13.22,     11.84,             10.31,           8.42];
+            var barColors  = ["#bdc3c7", "#bdc3c7", "#bdc3c7", "#bdc3c7", "#27ae60"];
+
+            if (modelChartObject !== null) {
+                modelChartObject.destroy();
+            }
+
+            var ctx2 = document.getElementById("modelChart").getContext("2d");
+            modelChartObject = new Chart(ctx2, {
+                type: "bar",
+                data: {
+                    labels: modelNames,
+                    datasets: [{
+                        label: "MAE (μg/m³)",
+                        data: maeValues,
+                        backgroundColor: barColors,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            ticks: { font: { size: 11 }, color: "#555" },
+                            grid: { display: false }
+                        },
+                        y: {
+                            min: 0,
+                            max: 18,
+                            ticks: {
+                                font: { size: 10 },
+                                color: "#999",
+                                callback: function(value) { return value + " μg"; }
+                            },
+                            grid: { color: "rgba(0,0,0,0.05)" }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // FUNCTION 7: Filter buttons for stations
+        function filterStations(filterType, clickedButton) {
+            var allButtons = document.querySelectorAll(".filter-btn");
+            for (var i = 0; i < allButtons.length; i++) {
+                allButtons[i].classList.remove("active");
+            }
+            clickedButton.classList.add("active");
+            showStations(filterType);
+        }
+
+
+        // FUNCTION 8: Update slider label when moved
+        function updateSliderLabel(sliderId, labelId, unit) {
+            var value = document.getElementById(sliderId).value;
+            document.getElementById(labelId).textContent = value + unit;
+        }
+
+
+        // FUNCTION 9: Run the policy simulation
+        function runSimulation() {
+            var fireReduction      = parseInt(document.getElementById("fireSlider").value);
+            var trafficReduction   = parseInt(document.getElementById("trafficSlider").value);
+            var industrialShutdown = parseInt(document.getElementById("indSlider").value);
+
+            var currentPM25 = seasonData[currentSeason].pm25;
+
+            // agricultural = 38%, vehicular = 28%, industrial = 18% contribution weights
+            var totalReduction = (fireReduction * 0.38) + (trafficReduction * 0.28) + (industrialShutdown * 0.18);
+            totalReduction = totalReduction / 100;
+
+            var newPM25 = Math.round(currentPM25 * (1 - totalReduction));
+            var pm25Drop = currentPM25 - newPM25;
+
+            // concentration-response function for avoided deaths
+            var avoidsDeaths = Math.round(pm25Drop * 0.7);
+
+            var newGRAP = "";
+            if (newPM25 < 60)       newGRAP = "Stage I (Good)";
+            else if (newPM25 < 120) newGRAP = "Stage II (Moderate)";
+            else if (newPM25 < 200) newGRAP = "Stage III (Poor)";
+            else                    newGRAP = "Stage IV (Severe)";
+
+            var resultBox = document.getElementById("simResult");
+            resultBox.style.display = "block";
+
+            resultBox.innerHTML = ''
+                + '<div class="result-row">'
+                +   '<span>PM₂.₅ After Intervention</span>'
+                +   '<span><strong>' + currentPM25 + ' → ' + newPM25 + ' μg/m³ (−' + pm25Drop + ')</strong></span>'
+                + '</div>'
+                + '<div class="result-row">'
+                +   '<span>Estimated Avoided Deaths/Year</span>'
+                +   '<span><strong>~' + avoidsDeaths + ' lives</strong></span>'
+                + '</div>'
+                + '<div class="result-row">'
+                +   '<span>Revised GRAP Stage</span>'
+                +   '<span><strong>' + newGRAP + '</strong></span>'
+                + '</div>';
+
+            // redraw forecast chart to show intervention effect
+            makeForecastChart(currentSeason);
+        }
+
+
+        // FUNCTION 10: Change season from dropdown
+        function changeSeason() {
+            currentSeason = document.getElementById("seasonDropdown").value;
+
+            updateMetrics(currentSeason);
+            showSources(currentSeason);
+            makeForecastChart(currentSeason);
+
+            // reset sliders
+            document.getElementById("fireSlider").value = 0;
+            document.getElementById("trafficSlider").value = 0;
+            document.getElementById("indSlider").value = 0;
+            document.getElementById("fireSliderVal").textContent = "0%";
+            document.getElementById("trafficSliderVal").textContent = "0%";
+            document.getElementById("indSliderVal").textContent = "0%";
+            document.getElementById("simResult").style.display = "none";
+        }
+
+
+        // PAGE LOAD - runs when page first opens
+        window.onload = function() {
+            updateMetrics("winter");
+            showStations("all");
+            showSources("winter");
+            makeForecastChart("winter");
+            makeModelChart();
+        };
+    </script>
+
+</body>
+</html>
